@@ -4,7 +4,7 @@ go 1.27.3
 
 require (
 	github.com/bankai-tensei/gowaku v0.3.0
-	golang.org/x/text v0.43.0
+	golang.org/x/text v0.45.0
 )
 
 require (
