@@ -1,7 +1,6 @@
-package bunq
+package statement
 
 import (
-	"strings"
 	"testing"
 	"time"
 )
@@ -10,7 +9,7 @@ func TestParse(t *testing.T) {
 	in := "\uFEFFDate;Interest Date;Amount;Account;Counterparty;Name;Description;\n" +
 		"03/04/2023;01/05/2023;-69,36;NL00BUNQ0000000001;;Shop;\"Order 1; ref\";\n" +
 		"01/04/2023;01/04/2023;1.234,5;NL00BUNQ0000000001;NL00ABNA0000000002;Client B.V.;Invoice 7;\n"
-	st, err := Parse(strings.NewReader(in))
+	st, err := ParseAuto([]byte(in))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -34,7 +33,7 @@ func TestParseCommaSeparated(t *testing.T) {
 "2026-10-02","2026-10-02","-7.260,00","NL00BUNQ0000000001","NL00ABNA0000000002","Landlord","Rent 2026-09"
 "2026-10-13","2026-11-01","-14,05","NL00BUNQ0000000001","","Shop* X","Shop* X, DE"
 `
-	st, err := Parse(strings.NewReader(in))
+	st, err := ParseAuto([]byte(in))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -48,7 +47,7 @@ func TestParseCommaSeparated(t *testing.T) {
 }
 
 func TestParseTabSeparated(t *testing.T) {
-	st, err := Parse(strings.NewReader("Date\tAmount\tName\n2026-10-02\t-1,50\tA, B\n"))
+	st, err := ParseAuto([]byte("Date\tAmount\tName\n2026-10-02\t-1,50\tA, B\n"))
 	if err != nil || len(st.Transactions) != 1 || st.Transactions[0].Amount != -150 || st.Transactions[0].Name != "A, B" {
 		t.Fatalf("st = %+v, err = %v", st, err)
 	}
@@ -59,6 +58,8 @@ func TestParseAmount(t *testing.T) {
 		"-133,1": -13310, "12.50": 1250, "-1.234,56": -123456, "0,01": 1,
 		"-7.260,00": -726000, "-7,260.00": -726000, "1,234": 123400, "1.234": 123400, "1,23": 123, "-0.5": -50,
 		"1.234.567,89": 123456789, "1,234,567.89": 123456789,
+		"+1,23": 123, "€ -14,38": -1438, "-14.38 EUR": -1438, "(12.50)": -1250, "12,50-": -1250,
+		"1 234,56": 123456, "1\u00a0234,56": 123456, "1'234.56": 123456, "$1,234.56": 123456,
 	} {
 		got, err := ParseAmount(in)
 		if err != nil || got != want {
@@ -96,7 +97,7 @@ func TestDateFormatChosenPerFile(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			st, err := Parse(strings.NewReader(stmt(c.dates...)))
+			st, err := ParseAuto([]byte(stmt(c.dates...)))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -111,7 +112,7 @@ func TestDateFormatChosenPerFile(t *testing.T) {
 }
 
 func TestMixedDateFormatsRejected(t *testing.T) {
-	if _, err := Parse(strings.NewReader(stmt("2023-01-05", "05/01/2023"))); err == nil {
+	if _, err := ParseAuto([]byte(stmt("2023-01-05", "05/01/2023"))); err == nil {
 		t.Fatal("want error when no single date format fits the whole file")
 	}
 }

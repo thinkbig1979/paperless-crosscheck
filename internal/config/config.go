@@ -3,7 +3,9 @@ package config
 
 import (
 	"encoding/json"
+
 	"errors"
+	"github.com/thinkbig1979/paperless-crosscheck/internal/statement"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -19,6 +21,9 @@ type Config struct {
 	ToleranceCents int64  `json:"tolerance_cents"`
 	OnlyOutgoing   bool   `json:"only_outgoing"`
 	LastFolder     string `json:"last_folder"`
+	// Mappings holds the CSV column mapping of each bank layout, keyed by
+	// statement.CSVFile.Signature.
+	Mappings map[string]statement.Mapping `json:"mappings,omitempty"`
 }
 
 // Default is the starting config.

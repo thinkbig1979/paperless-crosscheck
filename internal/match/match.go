@@ -5,8 +5,8 @@ import (
 	"sort"
 	"time"
 
-	"github.com/edwin/paperless-crosscheck/internal/bunq"
-	"github.com/edwin/paperless-crosscheck/internal/paperless"
+	"github.com/thinkbig1979/paperless-crosscheck/internal/paperless"
+	"github.com/thinkbig1979/paperless-crosscheck/internal/statement"
 )
 
 // Options sets how close a document must be to count as the receipt of a transaction.
@@ -20,6 +20,10 @@ type Result struct {
 	Matched   map[int]paperless.Document // index into the transactions
 	Unmatched []int                      // indexes into the transactions, in input order
 }
+
+// sameCurrency reports whether two currency codes can be the same: they
+// are, or one of them is unknown.
+func sameCurrency(a, b string) bool { return a == "" || b == "" || a == b }
 
 func abs(n int64) int64 {
 	if n < 0 {
@@ -40,7 +44,7 @@ func days(a, b time.Time) int {
 // at most one transaction. Sign is ignored, since documents store positive
 // totals. Closest pairs are taken first: smallest amount difference, then
 // smallest date gap.
-func Run(txs []bunq.Transaction, docs []paperless.Document, o Options) Result {
+func Run(txs []statement.Transaction, docs []paperless.Document, o Options) Result {
 	type pair struct {
 		t, d, gap int
 		diff      int64
@@ -48,6 +52,9 @@ func Run(txs []bunq.Transaction, docs []paperless.Document, o Options) Result {
 	var pairs []pair
 	for ti, t := range txs {
 		for di, d := range docs {
+			if !sameCurrency(t.Currency, d.Currency) {
+				continue
+			}
 			diff := abs(abs(t.Amount) - abs(d.Amount))
 			if diff > o.ToleranceCents {
 				continue
@@ -85,8 +92,8 @@ func Run(txs []bunq.Transaction, docs []paperless.Document, o Options) Result {
 // Filter keeps the transactions dated from from to to, both days included,
 // and with onlyOutgoing only money going out. A zero from or to leaves that
 // end open.
-func Filter(txs []bunq.Transaction, from, to time.Time, onlyOutgoing bool) []bunq.Transaction {
-	var out []bunq.Transaction
+func Filter(txs []statement.Transaction, from, to time.Time, onlyOutgoing bool) []statement.Transaction {
+	var out []statement.Transaction
 	for _, t := range txs {
 		if (!from.IsZero() && t.Date.Before(from)) || (!to.IsZero() && t.Date.After(to)) {
 			continue
@@ -101,10 +108,10 @@ func Filter(txs []bunq.Transaction, from, to time.Time, onlyOutgoing bool) []bun
 
 // Nearest returns the document closest in date to t whose amount is within
 // tol of it, whatever the date gap, to show why t found no match.
-func Nearest(t bunq.Transaction, docs []paperless.Document, tol int64) (paperless.Document, bool) {
+func Nearest(t statement.Transaction, docs []paperless.Document, tol int64) (paperless.Document, bool) {
 	best, bestGap := -1, 0
 	for i, d := range docs {
-		if abs(abs(t.Amount)-abs(d.Amount)) > tol {
+		if !sameCurrency(t.Currency, d.Currency) || abs(abs(t.Amount)-abs(d.Amount)) > tol {
 			continue
 		}
 		if gap := days(t.Date, d.Created); best < 0 || gap < bestGap {

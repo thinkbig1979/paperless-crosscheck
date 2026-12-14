@@ -23,9 +23,20 @@ type Client struct {
 
 // CustomField is a field definition from /api/custom_fields/.
 type CustomField struct {
-	ID       int    `json:"id"`
-	Name     string `json:"name"`
-	DataType string `json:"data_type"`
+	ID        int    `json:"id"`
+	Name      string `json:"name"`
+	DataType  string `json:"data_type"`
+	ExtraData struct {
+		DefaultCurrency *string `json:"default_currency"`
+	} `json:"extra_data"`
+}
+
+// DefaultCurrency is the currency of a monetary field's values that name none.
+func (f CustomField) DefaultCurrency() string {
+	if f.ExtraData.DefaultCurrency == nil {
+		return ""
+	}
+	return strings.ToUpper(*f.ExtraData.DefaultCurrency)
 }
 
 // Document is a document that carries an amount in the chosen field.
@@ -34,6 +45,9 @@ type Document struct {
 	Title   string
 	Created time.Time
 	Amount  int64 // cents
+	// Currency is the ISO code stored with the amount, or "" when the value
+	// names none (then the field's default currency applies).
+	Currency string
 	// FileName is the name of the uploaded file, Content its OCR text.
 	FileName string
 	Content  string
@@ -164,7 +178,7 @@ func (c *Client) Documents(ctx context.Context, fieldID int, from, to time.Time)
 			continue
 		}
 		doc := Document{ID: r.ID, Title: r.Title, Created: created, FileName: r.FileName, Content: r.Content}
-		amt, state, err := fieldAmount(r, fieldID)
+		amt, ccy, state, err := fieldAmount(r, fieldID)
 		if err != nil {
 			return set, fmt.Errorf("document %d: %w", r.ID, err)
 		}
@@ -174,7 +188,7 @@ func (c *Client) Documents(ctx context.Context, fieldID int, from, to time.Time)
 		case fieldEmpty:
 			set.EmptyAmount = append(set.EmptyAmount, doc)
 		default:
-			doc.Amount = amt
+			doc.Amount, doc.Currency = amt, ccy
 			set.WithAmount = append(set.WithAmount, doc)
 		}
 	}
@@ -183,7 +197,7 @@ func (c *Client) Documents(ctx context.Context, fieldID int, from, to time.Time)
 
 // fieldAmount returns the amount in field fieldID of r, and whether the
 // field is absent, empty or set.
-func fieldAmount(r rawDoc, fieldID int) (int64, fieldState, error) {
+func fieldAmount(r rawDoc, fieldID int) (int64, string, fieldState, error) {
 	for _, f := range r.CustomFields {
 		if f.Field != fieldID {
 			continue
@@ -193,18 +207,18 @@ func fieldAmount(r rawDoc, fieldID int) (int64, fieldState, error) {
 			// Some versions send a bare number.
 			var num *float64
 			if json.Unmarshal(f.Value, &num) != nil || num == nil {
-				return 0, fieldEmpty, nil
+				return 0, "", fieldEmpty, nil
 			}
 			str := strconv.FormatFloat(*num, 'f', -1, 64)
 			s = &str
 		}
-		amt, err := ParseMonetary(*s)
+		amt, ccy, err := ParseMonetary(*s)
 		if err != nil {
-			return 0, fieldAbsent, err
+			return 0, "", fieldAbsent, err
 		}
-		return amt, fieldSet, nil
+		return amt, ccy, fieldSet, nil
 	}
-	return 0, fieldAbsent, nil
+	return 0, "", fieldAbsent, nil
 }
 
 // ParseCreated reads the created date, which is a plain date in recent
@@ -216,14 +230,16 @@ func ParseCreated(s string) (time.Time, error) {
 	return time.Parse("2006-01-02", s[:10])
 }
 
-// ParseMonetary reads a monetary field value such as "EUR123.45" or "123.45" into cents.
-func ParseMonetary(s string) (int64, error) {
-	num := strings.TrimLeftFunc(strings.TrimSpace(s), func(r rune) bool { return r >= 'A' && r <= 'Z' })
+// ParseMonetary reads a monetary field value such as "EUR123.45" or
+// "123.45" into cents and its currency code ("" when it names none).
+func ParseMonetary(s string) (int64, string, error) {
+	s = strings.TrimSpace(s)
+	num := strings.TrimLeftFunc(s, func(r rune) bool { return r >= 'A' && r <= 'Z' })
 	f, err := strconv.ParseFloat(num, 64)
 	if err != nil {
-		return 0, fmt.Errorf("unrecognised monetary value %q", s)
+		return 0, "", fmt.Errorf("unrecognised monetary value %q", s)
 	}
-	return int64(math.Round(f * 100)), nil
+	return int64(math.Round(f * 100)), s[:len(s)-len(num)], nil
 }
 
 // DocURL is the link to a document in the web UI.

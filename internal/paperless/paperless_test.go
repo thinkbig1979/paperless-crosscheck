@@ -41,7 +41,7 @@ func TestDocumentsPaginatesAndParses(t *testing.T) {
 	if len(set.EmptyAmount) != 1 || set.EmptyAmount[0].ID != 2 || set.EmptyAmount[0].Title != "Empty" || len(set.NoField) != 0 {
 		t.Errorf("empty = %+v, no field = %+v; want doc 2 as empty", set.EmptyAmount, set.NoField)
 	}
-	if docs[0].Amount != 13310 || docs[1].Amount != 6936 {
+	if docs[0].Amount != 13310 || docs[1].Amount != 6936 || docs[0].Currency != "EUR" || docs[1].Currency != "" {
 		t.Errorf("amounts = %d, %d", docs[0].Amount, docs[1].Amount)
 	}
 	if docs[1].Created.Format("2006-01-02") != "2023-04-03" {
@@ -61,10 +61,13 @@ func TestDocumentsReportsHTTPError(t *testing.T) {
 }
 
 func TestParseMonetary(t *testing.T) {
-	for in, want := range map[string]int64{"EUR123.45": 12345, "123.4": 12340, "USD-5.00": -500, "0.01": 1} {
-		got, err := ParseMonetary(in)
-		if err != nil || got != want {
-			t.Errorf("ParseMonetary(%q) = %d, %v; want %d", in, got, err, want)
+	for in, want := range map[string]struct {
+		cents int64
+		ccy   string
+	}{"EUR123.45": {12345, "EUR"}, "123.4": {12340, ""}, "USD-5.00": {-500, "USD"}, "0.01": {1, ""}} {
+		got, ccy, err := ParseMonetary(in)
+		if err != nil || got != want.cents || ccy != want.ccy {
+			t.Errorf("ParseMonetary(%q) = %d %q, %v; want %d %q", in, got, ccy, err, want.cents, want.ccy)
 		}
 	}
 }
@@ -115,5 +118,16 @@ func TestDocumentsWithoutTheField(t *testing.T) {
 	}
 	if len(set.NoField) != 2 || set.NoField[0].ID != 7 || set.NoField[1].ID != 8 || len(set.EmptyAmount) != 0 {
 		t.Errorf("no field = %+v, empty = %+v; want 7 and 8 without the field", set.NoField, set.EmptyAmount)
+	}
+}
+
+func TestCustomFieldDefaultCurrency(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, `{"next":null,"results":[{"id":1,"name":"Total","data_type":"monetary","extra_data":{"default_currency":"EUR"}},{"id":2,"name":"Notes","data_type":"string","extra_data":{}}]}`)
+	}))
+	defer srv.Close()
+	fs, err := (&Client{BaseURL: srv.URL, Token: "t"}).CustomFields(context.Background())
+	if err != nil || len(fs) != 2 || fs[0].DefaultCurrency() != "EUR" || fs[1].DefaultCurrency() != "" {
+		t.Fatalf("fields = %+v, %v", fs, err)
 	}
 }

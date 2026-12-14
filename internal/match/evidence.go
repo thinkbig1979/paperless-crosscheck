@@ -5,8 +5,8 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/edwin/paperless-crosscheck/internal/bunq"
-	"github.com/edwin/paperless-crosscheck/internal/paperless"
+	"github.com/thinkbig1979/paperless-crosscheck/internal/paperless"
+	"github.com/thinkbig1979/paperless-crosscheck/internal/statement"
 )
 
 // Hit is a document that mentions a reference or the name of a transaction.
@@ -96,7 +96,7 @@ func joinDigitGroups(s string) string {
 // whose file name, title or OCR text holds a reference from its description
 // (any date), or failing that a word of its counterparty name (within
 // windowDays). Among equals the closest date wins.
-func Evidence(t bunq.Transaction, docs []paperless.Document, windowDays int) (Hit, bool) {
+func Evidence(t statement.Transaction, docs []paperless.Document, windowDays int) (Hit, bool) {
 	refs := References(t.Description)
 	names := NameTokens(t.Name)
 	if len(refs) == 0 && len(names) == 0 {
