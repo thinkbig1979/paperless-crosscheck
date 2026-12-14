@@ -27,6 +27,9 @@ import (
 	"github.com/thinkbig1979/paperless-crosscheck/internal/statement"
 )
 
+// setupGuide explains how to add the amount field to Paperless-ngx.
+const setupGuide = "https://github.com/thinkbig1979/paperless-crosscheck/blob/main/docs/paperless-setup.md"
+
 // diagMargin is how many days beyond the window documents are fetched, to
 // show the closest document of an unmatched transaction.
 const diagMargin = 60
@@ -150,7 +153,8 @@ func (s *appState) loadFields() {
 			}
 			s.SetState(func() { s.fields = money })
 			if len(money) == 0 {
-				s.set("Connected, but the server has no monetary custom field. Create one under Manage → Custom Fields.", true)
+				s.set("Connected, but the server has no monetary custom field, or this token cannot see it. "+
+					"Create one under Manage → Custom Fields with data type Monetary: see "+setupGuide, true)
 				return
 			}
 			// Connecting runs alongside loading a statement at start: keep

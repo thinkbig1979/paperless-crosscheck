@@ -54,15 +54,9 @@ Only bunq CSV exports have been tested with real data. The other formats and the
 
 ## Paperless-ngx setup
 
-The app reads each invoice's total from a custom field.
+The app reads each invoice's total from a **monetary custom field**, which Paperless-ngx does not have by default. **[Setting up the amount field](docs/paperless-setup.md)** explains how to create the field, add it to new and existing documents with a workflow and bulk edit, fill in the amounts, and connect the app.
 
-1. **Manage → Custom Fields → Create**: name it `Total` (any name works), set the data type to **Monetary**, and set a default currency.
-2. **Manage → Workflows → Create**: trigger *Document Added*, with an *Assignment* action that adds the `Total` field. If your Paperless version offers it, filter the trigger on your invoice and receipt document types. New documents then arrive with an empty `Total` field.
-3. For existing documents, select them in the document list and add the field with bulk edit.
-
-Paperless does not fill in the amount by itself. Type it in, or use a separate tool such as paperless-gpt or paperless-ai to fill it from the OCR text.
-
-Create an API token on your Paperless profile page. The app only sends read requests and never changes anything in Paperless.
+The app only sends read requests and never changes anything in Paperless.
 
 ## Matching rules
 
