@@ -1,6 +1,6 @@
 # Setting up the amount field in Paperless-ngx
 
-Paperless cross-check matches bank transactions to documents by amount and date. Paperless-ngx has no built-in amount field, so you add one as a custom field and fill it in for your invoices and receipts. This guide covers that setup.
+Paperless Cross-Check matches bank transactions to documents by amount and date. Paperless-ngx has no built-in amount field, so you add one as a custom field and fill it in for your invoices and receipts. This guide covers that setup.
 
 Menu names below are from Paperless-ngx 2.x. They can differ slightly between versions.
 

@@ -494,7 +494,7 @@ func (s *appState) Build(ctx gowaku.BuildContext) gowaku.Widget {
 	}
 
 	return basic.Pad(16, basic.Column{Spacing: 12, Cross: layout.CrossStretch, Children: []gowaku.Widget{
-		basic.Text{Content: "Paperless cross-check", Style: th.Text.Title},
+		basic.Text{Content: "Paperless Cross-Check", Style: th.Text.Title},
 		basic.Row{Spacing: 12, Cross: layout.CrossEnd, Children: []gowaku.Widget{
 			basic.Expanded{Flex: 2, Child: field.Input{
 				Label: "Paperless URL", Placeholder: "https://paperless.example.com", Value: s.cfg.URL,
@@ -553,7 +553,7 @@ func (s *appState) Build(ctx gowaku.BuildContext) gowaku.Widget {
 
 func main() {
 	if err := gowaku.Run(gowaku.App{
-		Title:  "Paperless cross-check",
+		Title:  "Paperless Cross-Check",
 		Width:  1200,
 		Height: 800,
 		Home:   app{},
