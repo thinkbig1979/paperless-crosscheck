@@ -1,0 +1,11 @@
+# Weekly pull requests that update Go module dependencies. After merging one,
+# regenerate THIRD_PARTY_NOTICES.md with scripts/third-party-notices.sh.
+version: 2
+updates:
+  - package-ecosystem: gomod
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      go-modules:
+        patterns: ["*"]
