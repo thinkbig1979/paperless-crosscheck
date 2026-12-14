@@ -1,6 +1,6 @@
 # Paperless cross-check
 
-![AI-assisted: Claude Code](https://img.shields.io/badge/AI--assisted-Claude%20Code-D97757)
+![AI-assisted: Claude Code](https://img.shields.io/badge/AI--assisted-Claude%20Code-D97757) ![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)
 
 A desktop app that compares a bank statement with the invoices and receipts in [Paperless-ngx](https://docs.paperless-ngx.com/) and lists the payments that have no document.
 
@@ -90,3 +90,7 @@ go vet ./...
 | `internal/paperless` | Paperless-ngx API client |
 | `internal/match` | Matching, closest-document hints and reference evidence |
 | `internal/config` | Settings file |
+
+## License
+
+[MIT](LICENSE). The dependencies use MIT, BSD and Apache 2.0 licenses; a released binary must include their license texts.
