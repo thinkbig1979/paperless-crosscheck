@@ -4,6 +4,10 @@
 
 A desktop app that compares a bank statement with the invoices and receipts in [Paperless-ngx](https://docs.paperless-ngx.com/) and lists the payments that have no matching document.
 
+![Paperless Cross-Check after checking a CAMT.053 statement: 7 of 10 transactions matched, with hints for the 3 unmatched ones](docs/screenshot.png)
+
+*The screenshot uses invented demo data.*
+
 > **AI disclosure.** This project was written with the help of Claude Code, Anthropic's AI coding assistant. A person directed the work, made the design decisions and tested the app on real bank statements against a real Paperless server. The code has unit tests, but read it before you rely on it for bookkeeping.
 
 ## What it does
