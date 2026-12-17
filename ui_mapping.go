@@ -48,6 +48,22 @@ func (s *appState) applyMapping() {
 	s.useStatement(mp.path, st, mp.file, mp.draft)
 }
 
+// withDescription returns desc with its description column k (0 or 1) set
+// to col, -1 for none. It builds a new slice: desc may be shared with a saved
+// mapping, which must not change until the draft is used.
+func withDescription(desc []int, k, col int) []int {
+	pair := [2]int{-1, -1}
+	copy(pair[:], desc)
+	pair[k] = col
+	var out []int
+	for _, c := range pair {
+		if c >= 0 {
+			out = append(out, c)
+		}
+	}
+	return out
+}
+
 func (s *appState) mappingView(th themeText) gowaku.Widget {
 	mp := s.mapping
 	f, d := mp.file, &mp.draft
@@ -75,20 +91,7 @@ func (s *appState) mappingView(th themeText) gowaku.Widget {
 		return basic.SizedBox{Width: 175, Child: field.DropdownMenu[int]{
 			Label: label, Value: descAt(k), Options: opts,
 			OnChange: func(x int) {
-				s.SetState(func() {
-					a, b := descAt(0), descAt(1)
-					if k == 0 {
-						a = x
-					} else {
-						b = x
-					}
-					d.Description = d.Description[:0]
-					for _, c := range []int{a, b} {
-						if c >= 0 {
-							d.Description = append(d.Description, c)
-						}
-					}
-				})
+				s.SetState(func() { d.Description = withDescription(d.Description, k, x) })
 			},
 		}}
 	}

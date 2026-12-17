@@ -71,7 +71,11 @@ type rawDoc struct {
 }
 
 func (c *Client) get(ctx context.Context, path string, q url.Values, v any) error {
-	u := strings.TrimRight(c.BaseURL, "/") + path
+	base := strings.TrimRight(c.BaseURL, "/")
+	if !strings.HasPrefix(base, "http://") && !strings.HasPrefix(base, "https://") {
+		return fmt.Errorf("the Paperless URL must start with http:// or https://, as in https://%s", base)
+	}
+	u := base + path
 	if len(q) > 0 {
 		u += "?" + q.Encode()
 	}

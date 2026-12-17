@@ -14,11 +14,20 @@ var (
 	ofxAcc = regexp.MustCompile(`(?i)<ACCTID>\s*([^<\r\n]+)`)
 )
 
+// ofxLeaves holds the pattern of each leaf element read, compiled once
+// rather than per transaction.
+var ofxLeaves = func() map[string]*regexp.Regexp {
+	m := map[string]*regexp.Regexp{}
+	for _, tag := range []string{"DTPOSTED", "TRNAMT", "NAME", "MEMO", "CURSYM", "ACCTID"} {
+		m[tag] = regexp.MustCompile(`(?i)<` + tag + `>\s*([^<\r\n]*)`)
+	}
+	return m
+}()
+
 // ofxLeaf returns the value of a leaf element, which OFX 1.x leaves unclosed
 // (<TRNAMT>-12.50) and OFX 2.x closes (<TRNAMT>-12.50</TRNAMT>).
 func ofxLeaf(block, tag string) string {
-	re := regexp.MustCompile(`(?i)<` + tag + `>\s*([^<\r\n]*)`)
-	if m := re.FindStringSubmatch(block); m != nil {
+	if m := ofxLeaves[tag].FindStringSubmatch(block); m != nil {
 		return html.UnescapeString(strings.TrimSpace(m[1]))
 	}
 	return ""

@@ -131,3 +131,11 @@ func TestCustomFieldDefaultCurrency(t *testing.T) {
 		t.Fatalf("fields = %+v, %v", fs, err)
 	}
 }
+
+func TestURLWithoutSchemeSaysSo(t *testing.T) {
+	c := &Client{BaseURL: "paperless.local:8000", Token: "x"}
+	_, err := c.CustomFields(context.Background())
+	if err == nil || !strings.Contains(err.Error(), "http://") {
+		t.Errorf("err = %v, want one that asks for http:// or https://", err)
+	}
+}

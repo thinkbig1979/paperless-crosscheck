@@ -13,7 +13,9 @@ var (
 	// Structured :86: fields of Dutch banks, such as /NAME/Shop BV/REMI/Order 1/.
 	mt940Sub = regexp.MustCompile(`/(CNTP|NAME|REMI|EREF|IBAN|BIC|ADDR|ORDP|BENM|TRTP|MARF|CSID|USTD|STRD|ISSR|CUR|ULTD|ULTC|ULTB|PURP|SVCL|RTRN|PREF|CDTRREF|CDTRREFTP|CODE|ID)/`)
 	// German :86: fields, ?20 to ?29 the purpose, ?31 IBAN, ?32 and ?33 name.
-	mt940Q = regexp.MustCompile(`\?(\d{2})`)
+	// Such a field opens with a three-digit transaction code, as in 005?00.
+	mt940Q       = regexp.MustCompile(`\?(\d{2})`)
+	mt940QStruct = regexp.MustCompile(`^\s*\d{3}\?\d{2}`)
 )
 
 type mt940Field struct{ tag, value string }
@@ -73,7 +75,7 @@ func ParseMT940(data []byte) (Statement, error) {
 func parse86(v string) (name, iban, desc string) {
 	flat := strings.ReplaceAll(v, "\n", "")
 	switch {
-	case mt940Q.MatchString(flat):
+	case mt940QStruct.MatchString(flat):
 		var purpose []string
 		locs := mt940Q.FindAllStringSubmatchIndex(flat, -1)
 		for k, loc := range locs {

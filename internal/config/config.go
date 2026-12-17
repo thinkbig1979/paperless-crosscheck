@@ -3,12 +3,12 @@ package config
 
 import (
 	"encoding/json"
-
 	"errors"
-	"github.com/thinkbig1979/paperless-crosscheck/internal/statement"
 	"io/fs"
 	"os"
 	"path/filepath"
+
+	"github.com/thinkbig1979/paperless-crosscheck/internal/statement"
 )
 
 // Config is what the app remembers between runs. The file holds the API

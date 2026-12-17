@@ -275,11 +275,14 @@ func (s *appState) check() {
 		}
 	}
 	opt := match.Options{WindowDays: s.cfg.WindowDays, ToleranceCents: s.cfg.ToleranceCents}
-	txs := match.Filter(s.stmt.Transactions, s.from, s.to, s.cfg.OnlyOutgoing)
+	// The date pickers stay usable while the check runs, so the results are
+	// built from the range as it was when Check was pressed.
+	from, to := s.from, s.to
+	txs := match.Filter(s.stmt.Transactions, from, to, s.cfg.OnlyOutgoing)
 	// A receipt may be dated up to the window before or after the payment.
 	// match.Run applies the window; the wider fetch only feeds the
 	// closest-document hints.
-	docFrom, docTo := s.from.AddDate(0, 0, -opt.WindowDays), s.to.AddDate(0, 0, opt.WindowDays)
+	docFrom, docTo := from.AddDate(0, 0, -opt.WindowDays), to.AddDate(0, 0, opt.WindowDays)
 	fetchFrom, fetchTo := docFrom.AddDate(0, 0, -diagMargin), docTo.AddDate(0, 0, diagMargin)
 	s.background(func() func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
@@ -296,12 +299,12 @@ func (s *appState) check() {
 					set.WithAmount[i].Currency = fieldCcy
 				}
 			}
-			s.showResults(txs, set, opt, docFrom, docTo)
+			s.showResults(txs, set, opt, from, to, docFrom, docTo)
 		}
 	})
 }
 
-func (s *appState) showResults(txs []statement.Transaction, set paperless.DocumentSet, opt match.Options, docFrom, docTo time.Time) {
+func (s *appState) showResults(txs []statement.Transaction, set paperless.DocumentSet, opt match.Options, from, to, docFrom, docTo time.Time) {
 	res := match.Run(txs, set.WithAmount, opt)
 	allDocs := set.All()
 	paired := map[int]bool{}
@@ -336,7 +339,7 @@ func (s *appState) showResults(txs []statement.Transaction, set paperless.Docume
 		matched = append(matched, r)
 	}
 	var unclaimed, empty []docRow
-	for _, d := range match.Unclaimed(set.WithAmount, res, s.from, s.to) {
+	for _, d := range match.Unclaimed(set.WithAmount, res, from, to) {
 		unclaimed = append(unclaimed, newDocRow(d))
 	}
 	// An empty amount may belong to a payment near the edge of the range,
@@ -350,7 +353,7 @@ func (s *appState) showResults(txs []statement.Transaction, set paperless.Docume
 		s.rows, s.matched, s.unclaimed, s.empty = rows, matched, unclaimed, empty
 		s.sortAll()
 		s.summary = fmt.Sprintf("Checked at %s. %s to %s: %d of %d transactions matched; window %d days, documents dated %s to %s.",
-			time.Now().Format("15:04:05"), day(s.from), day(s.to), len(matched), len(txs), opt.WindowDays, day(docFrom), day(docTo))
+			time.Now().Format("15:04:05"), day(from), day(to), len(matched), len(txs), opt.WindowDays, day(docFrom), day(docTo))
 	})
 	s.set("", false)
 }
@@ -418,8 +421,8 @@ func writeCSV(path string, rows []row) error {
 	w.Comma = ';'
 	w.Write([]string{"Date", "Amount", "Currency", "Name", "Counterparty", "Description"})
 	for _, r := range rows {
-		w.Write([]string{r.date, strings.ReplaceAll(fmt.Sprintf("%.2f", float64(r.tx.Amount)/100), ".", ","),
-			r.tx.Currency, r.tx.Name, r.tx.Counterparty, r.tx.Description})
+		w.Write([]string{r.date, csvAmount(r.tx.Amount), r.tx.Currency,
+			csvText(r.tx.Name), csvText(r.tx.Counterparty), csvText(r.tx.Description)})
 	}
 	w.Flush()
 	if err := w.Error(); err != nil {
@@ -427,6 +430,25 @@ func writeCSV(path string, rows []row) error {
 		return err
 	}
 	return f.Close()
+}
+
+// csvAmount writes cents as a decimal with a comma, as in -14,05.
+func csvAmount(cents int64) string {
+	sign := ""
+	if cents < 0 {
+		sign, cents = "-", -cents
+	}
+	return fmt.Sprintf("%s%d,%02d", sign, cents/100, cents%100)
+}
+
+// csvText keeps a spreadsheet from reading a cell as a formula. Names and
+// descriptions come from whoever paid or was paid, so a leading =, +, -, @,
+// tab or carriage return gets a quote in front.
+func csvText(v string) string {
+	if v != "" && strings.ContainsRune("=+-@\t\r", rune(v[0])) {
+		return "'" + v
+	}
+	return v
 }
 
 func (s *appState) Build(ctx gowaku.BuildContext) gowaku.Widget {

@@ -103,3 +103,12 @@ func TestOFX2XML(t *testing.T) {
 	st, err := ParseAuto([]byte(in))
 	want(t, st, err, Transaction{Date: date(2026, 11, 2), Amount: -999, Currency: "GBP", Name: "Netflix", Description: "Subscription"})
 }
+
+func TestMT940DutchWithQuestionMark(t *testing.T) {
+	in := ":20:X\n:25:NL00INGB0000000001\n:60F:C261001EUR1000,00\n" +
+		":61:2610021002D14,05NTRFNONREF\n" +
+		":86:/NAME/Shop BV/REMI/Why ?12 apples/\n" +
+		":62F:C261002EUR985,95\n-\n"
+	st, err := ParseAuto([]byte(in))
+	want(t, st, err, Transaction{Date: date(2026, 10, 2), Amount: -1405, Currency: "EUR", Name: "Shop BV", Description: "Why ?12 apples"})
+}
