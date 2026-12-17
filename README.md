@@ -23,14 +23,14 @@ A desktop app that compares a bank statement with the invoices and receipts in [
 | Documents without a payment | Documents with an amount, dated in the selected range, that no transaction was paired with. Examples: duplicates, cash payments, invoices paid from another account |
 | Documents missing an amount | Documents dated in the selected range (extended by the window) where the amount field is attached but empty |
 
-Click a column header to sort by it. Double-click a row to open its document in Paperless. In the Unmatched tab that is the closest same-amount document, or the reference match when there is none.
+Click a column header to sort by it. Double-click a row to open its document in Paperless. In the Unmatched tab that is the document that mentions the reference or name, or the closest same-amount document when there is none.
 
 ## Using it
 
 1. Enter your Paperless URL and API token, click **Connect**, and choose the amount field.
 2. Click **Open statement…**. The From and To dates are set to the first and last transaction dates in the file. Narrow them to check a single month, for example.
 3. Click **Check**. Tick **Outgoing payments only** to leave out incoming money.
-4. **Export unmatched…** saves the Unmatched tab as a semicolon-separated CSV.
+4. **Export unmatched…** saves the Unmatched tab as a semicolon-separated CSV, including the closest same-amount and reference hints.
 
 ## Statement formats
 
@@ -99,7 +99,7 @@ Settings are stored in `config.json` in a `paperless-crosscheck` folder in your 
 | macOS | `~/Library/Application Support/paperless-crosscheck/` |
 | Windows | `%AppData%\paperless-crosscheck\` |
 
-The file holds the Paperless URL, the API token in plain text, the matching settings and saved CSV mappings. On Linux and macOS it is created readable by your user only (mode 0600); on Windows it gets the default permissions of your profile folder.
+The file holds the Paperless URL, the API token in plain text, the matching settings and saved CSV mappings. On Linux and macOS it is created readable by your user only (mode 0600); on Windows it gets the default permissions of your profile folder. If the file cannot be read, it is renamed to `config.json.bad` and the app starts with defaults.
 
 Statements and documents are processed in memory. The app sends nothing anywhere except read requests to your own Paperless server. Apart from its settings file, it writes files only when you export.
 

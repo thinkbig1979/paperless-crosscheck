@@ -133,6 +133,9 @@ type DocumentSet struct {
 	// which are taken not to be invoices. Their Amount is zero.
 	EmptyAmount []Document
 	NoField     []Document
+	// Unreadable holds the IDs of documents whose value could not be read
+	// as an amount. They are also listed in EmptyAmount.
+	Unreadable []int
 }
 
 // All returns every document of the set.
@@ -184,7 +187,10 @@ func (c *Client) Documents(ctx context.Context, fieldID int, from, to time.Time)
 		doc := Document{ID: r.ID, Title: r.Title, Created: created, FileName: r.FileName, Content: r.Content}
 		amt, ccy, state, err := fieldAmount(r, fieldID)
 		if err != nil {
-			return set, fmt.Errorf("document %d: %w", r.ID, err)
+			// One odd value should not stop the whole check: treat it as
+			// empty, so it shows up as needing an amount.
+			set.Unreadable = append(set.Unreadable, r.ID)
+			state = fieldEmpty
 		}
 		switch state {
 		case fieldAbsent:

@@ -164,14 +164,19 @@ func (s *appState) sortAll() {
 	sortRows(s.empty, s.sorts[tabEmpty], docCols(false), 1)
 }
 
+// unmatchedDoc is the document a double click on an unmatched transaction
+// opens: the one that mentions its reference or name, else the closest with
+// the same amount.
+func unmatchedDoc(r row) int {
+	if r.evidenceID != 0 {
+		return r.evidenceID
+	}
+	return r.nearestID
+}
+
 func (s *appState) resultTabs() []gowaku.Widget {
 	return []gowaku.Widget{
-		resultTable(s, tabUnmatched, "Transactions without a document", s.rows, unmatchedCols(), 0, func(r row) int {
-			if r.nearestID != 0 {
-				return r.nearestID
-			}
-			return r.evidenceID
-		}),
+		resultTable(s, tabUnmatched, "Transactions without a document", s.rows, unmatchedCols(), 0, unmatchedDoc),
 		resultTable(s, tabMatched, "Transactions and their documents", s.matched, matchedCols(), 0, func(r pairRow) int { return r.docID }),
 		resultTable(s, tabUnclaimed, "Documents with an amount that no transaction matched", s.unclaimed, docCols(true), 1, func(r docRow) int { return r.id }),
 		resultTable(s, tabEmpty, "Documents whose amount field is empty", s.empty, docCols(false), 1, func(r docRow) int { return r.id }),

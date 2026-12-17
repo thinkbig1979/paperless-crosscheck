@@ -139,3 +139,26 @@ func TestURLWithoutSchemeSaysSo(t *testing.T) {
 		t.Errorf("err = %v, want one that asks for http:// or https://", err)
 	}
 }
+
+func TestDocumentsSetsAsideUnreadableAmount(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, `{"next":null,"results":[
+			{"id":1,"title":"Good","created":"2023-04-01","custom_fields":[{"field":3,"value":"EUR10.00"}]},
+			{"id":2,"title":"Odd","created":"2023-04-02","custom_fields":[{"field":3,"value":"ten euro"}]}]}`)
+	}))
+	defer srv.Close()
+	c := &Client{BaseURL: srv.URL, Token: "x"}
+	set, err := c.Documents(context.Background(), 3, time.Time{}, time.Time{})
+	if err != nil {
+		t.Fatalf("one unreadable amount must not stop the check: %v", err)
+	}
+	if len(set.WithAmount) != 1 || set.WithAmount[0].ID != 1 {
+		t.Errorf("with amount = %+v, want #1", set.WithAmount)
+	}
+	if len(set.EmptyAmount) != 1 || set.EmptyAmount[0].ID != 2 {
+		t.Errorf("empty amount = %+v, want #2 listed there", set.EmptyAmount)
+	}
+	if len(set.Unreadable) != 1 || set.Unreadable[0] != 2 {
+		t.Errorf("unreadable = %v, want [2]", set.Unreadable)
+	}
+}

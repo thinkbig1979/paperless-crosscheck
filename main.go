@@ -355,6 +355,15 @@ func (s *appState) showResults(txs []statement.Transaction, set paperless.Docume
 		s.summary = fmt.Sprintf("Checked at %s. %s to %s: %d of %d transactions matched; window %d days, documents dated %s to %s.",
 			time.Now().Format("15:04:05"), day(from), day(to), len(matched), len(txs), opt.WindowDays, day(docFrom), day(docTo))
 	})
+	if n := len(set.Unreadable); n > 0 {
+		ids := make([]string, n)
+		for i, id := range set.Unreadable {
+			ids[i] = fmt.Sprintf("#%d", id)
+		}
+		s.setSev(fmt.Sprintf("%d document(s) hold an amount that could not be read and are listed under missing an amount: %s.",
+			n, strings.Join(ids, ", ")), control.SeverityWarning)
+		return
+	}
 	s.set("", false)
 }
 
@@ -419,10 +428,11 @@ func writeCSV(path string, rows []row) error {
 	}
 	w := csv.NewWriter(f)
 	w.Comma = ';'
-	w.Write([]string{"Date", "Amount", "Currency", "Name", "Counterparty", "Description"})
+	w.Write([]string{"Date", "Amount", "Currency", "Name", "Counterparty", "Description", "Closest same amount", "Reference found"})
 	for _, r := range rows {
 		w.Write([]string{r.date, csvAmount(r.tx.Amount), r.tx.Currency,
-			csvText(r.tx.Name), csvText(r.tx.Counterparty), csvText(r.tx.Description)})
+			csvText(r.tx.Name), csvText(r.tx.Counterparty), csvText(r.tx.Description),
+			csvText(r.nearest), csvText(r.evidence)})
 	}
 	w.Flush()
 	if err := w.Error(); err != nil {

@@ -4,6 +4,7 @@ package config
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -38,7 +39,10 @@ func Path() (string, error) {
 	return filepath.Join(dir, "paperless-crosscheck", "config.json"), nil
 }
 
-// Load reads the config, or returns Default when there is none yet.
+// Load reads the config, or returns Default when there is none yet. A file
+// that cannot be parsed is renamed to path+".bad", so that saving the
+// defaults does not destroy what it held, and Default is returned with an
+// error that says where it went.
 func Load(path string) (Config, error) {
 	c := Default()
 	b, err := os.ReadFile(path)
@@ -48,7 +52,14 @@ func Load(path string) (Config, error) {
 	if err != nil {
 		return c, err
 	}
-	return c, json.Unmarshal(b, &c)
+	if err := json.Unmarshal(b, &c); err != nil {
+		bad := path + ".bad"
+		if rerr := os.Rename(path, bad); rerr != nil {
+			return Default(), fmt.Errorf("%w (and could not move it aside: %v)", err, rerr)
+		}
+		return Default(), fmt.Errorf("%w; the file was kept as %s and defaults are used", err, bad)
+	}
+	return c, nil
 }
 
 // Save writes the config atomically with mode 0600.
